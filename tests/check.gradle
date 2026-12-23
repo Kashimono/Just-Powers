@@ -9,9 +9,16 @@ gradle.projectsEvaluated {
         options.compilerArgs += ['-proc:none']
         options.encoding = 'UTF-8'
     }
+    // The plain Java test JVM does not use Forge's nested JAR loader.
+    def nested = project.tasks.register('extractGeckoTestLibrary', Copy) {
+        from { project.zipTree(project.configurations.runtimeClasspath.files.find { it.name.startsWith('geckolib-') }) }
+        include 'META-INF/jarjar/mclib-*.jar'
+        into project.layout.buildDirectory.dir('powerChecks/lib')
+    }
     project.tasks.register('powerChecks', JavaExec) {
-        dependsOn checks
-        classpath = project.files(checks) + project.sourceSets.main.runtimeClasspath
+        dependsOn checks, nested
+        classpath = project.files(checks) + project.sourceSets.main.runtimeClasspath +
+                project.fileTree(project.layout.buildDirectory.dir('powerChecks/lib')) { include '**/*.jar' }
         mainClass = 'PowerChecks'
         workingDir = project.layout.buildDirectory.dir('powerChecks').get().asFile
     }

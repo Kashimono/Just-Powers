@@ -5,6 +5,7 @@ import net.aaron.justpowers.skill.SkillSet;
 import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Shared definition. Equipped powers, energy and cooldowns belong to individual players. */
 public abstract class Power {
@@ -58,4 +59,8 @@ public abstract class Power {
     public int startingEnergy() { return maximumEnergy(); }
     public int regenPerSecond() { return 15; }
     public int regenDelayTicks() { return 60; }
+
+    /** Per-power restrictions and cleanup for casts that outlive a single tick. */
+    public boolean canCast(ServerPlayer player) { return true; }
+    public void onUnequip(ServerPlayer player) {}
 }

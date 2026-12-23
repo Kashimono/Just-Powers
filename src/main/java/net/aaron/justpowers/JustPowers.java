@@ -19,6 +19,7 @@ public final class JustPowers {
     );
 
     public JustPowers(FMLJavaModLoadingContext context) {
+        context.getModEventBus().addListener(ShrineConfig::load);
         context.registerConfig(ModConfig.Type.SERVER, ShrineConfig.SPEC);
         context.registerConfig(ModConfig.Type.CLIENT, EffectConfig.SPEC);
         PowerSounds.EVENTS.register(context.getModEventBus());

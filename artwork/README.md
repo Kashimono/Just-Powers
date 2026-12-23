@@ -8,6 +8,18 @@ For an entity named wisp, export under src/main/resources/assets/justpowers/
 
 Use lowercase filenames with underscores. Save the editable project before exporting. The Java renderer must reference the exported paths.
 
-The original Shrine assets in this folder have editable procedural sources. From the repository root run `java artwork/Icons.java` with JDK 17 to export the eight transparent 32-pixel icons under `textures/gui/`. Run `python artwork/cathedral.py` with Python 3 to export `geo/cathedral.geo.json`. The exports are checked in and neither generator is required to build or run the mod.
+## Malevolent Shrine
 
-The cathedral uses unrotated GeckoLib cubes grouped by material. The client reads the baked cube positions and assigns emissive vertex colors by bone name. The rising and fading animation runs in the temporary arena renderer. The facade does not require a separate texture or animation file.
+Open [malevolent_shrine.bbmodel](malevolent_shrine.bbmodel) in Blockbench. The editable Bedrock project contains the 1024 × 1024 texture and 24 named groups. At default scale, four model units represent a block. The mouth faces positive Z. Preserve the top-level bone names, unrotated cubes and box UVs. The renderer reads each group's baked vertices directly. It animates the roof, horns, mouth and dissolution in Java and lights the `flame`, `lantern_core` and `lattice` groups.
+
+Save the edited project here. Export the Bedrock geometry as `geo/malevolent_shrine.geo.json` and the texture as `textures/entity/malevolent_shrine.png` under `src/main/resources/assets/justpowers/`. Keep the geometry identifier `geometry.malevolent_shrine`. Run the Java checks in the main README to test GeckoLib baking and UV bounds.
+
+### Regenerating the original assets
+
+**These commands overwrite the corresponding editable project or exported files.** Save copies of any manual changes first. From the repository root, run only the steps you need.
+
+1. `java artwork/ShrineAtlas.java` writes the material atlas.
+2. `python artwork/malevolent_shrine.py` generates both the Blockbench project with its embedded atlas and the GeckoLib geometry.
+3. `java artwork/Icons.java` writes all eight 32-pixel icons under `textures/gui/`. The ultimate retains its original filename `cathedral.png`.
+
+The build uses the exported assets directly. The earlier `cathedral.py` is archived source for the retired model.

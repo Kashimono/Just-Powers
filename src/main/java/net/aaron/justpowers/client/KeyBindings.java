@@ -3,6 +3,8 @@ package net.aaron.justpowers.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.aaron.justpowers.JustPowers;
 import net.aaron.justpowers.client.gui.PowerScreen;
+import net.aaron.justpowers.client.gui.RadiusScreen;
+import net.aaron.justpowers.client.shrine.DomainClient;
 import net.aaron.justpowers.client.animation.CastAnimations;
 import net.aaron.justpowers.client.shrine.ShrineEffects;
 import net.aaron.justpowers.network.PowerNetwork;
@@ -46,6 +48,7 @@ public final class KeyBindings {
         public static void setup(FMLClientSetupEvent event) {
             PowerNetwork.receiveState = ClientState::update;
             PowerNetwork.receiveEffect = ShrineEffects::receive;
+            PowerNetwork.receiveDomain = DomainClient::receive;
             event.enqueueWork(CastAnimations::register);
         }
     }
@@ -61,10 +64,10 @@ public final class KeyBindings {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isPaused()) ClientState.tick();
         while (MENU.consumeClick()) {
-            if (mc.screen == null && mc.player != null && !mc.player.isSpectator() && mc.player.isAlive())
+            if (!DomainClient.casting() && mc.screen == null && mc.player != null && !mc.player.isSpectator() && mc.player.isAlive())
                 mc.setScreen(new PowerScreen());
         }
-        boolean allowed = mc.screen == null && mc.getOverlay() == null && mc.player != null
+        boolean allowed = !DomainClient.casting() && mc.screen == null && mc.getOverlay() == null && mc.player != null
                 && !mc.player.isSpectator() && mc.player.isAlive() && ClientState.equipped != null;
         for (int i = 0; i < SKILLS.length; i++) {
             KeyMapping key = SKILLS[i];
@@ -74,7 +77,9 @@ public final class KeyBindings {
                 var power = ClientState.equipped;
                 var skill = power.skills().manual(i);
                 if (ClientState.remaining(i) == 0) {
-                    PowerNetwork.CHANNEL.sendToServer(new PowerNetwork.Cast(power.id(), skill.id()));
+                    if (skill.radiusLimit()>0 && ClientState.energy>=skill.energyCost())
+                        mc.setScreen(new RadiusScreen(power,skill));
+                    else PowerNetwork.CHANNEL.sendToServer(new PowerNetwork.Cast(power.id(),skill.id(),0));
                     allowed = false;
                 }
             }

@@ -55,6 +55,14 @@ public abstract class Skill {
         return Math.max(0, cooldownTicks.getAsInt());
     }
 
+    public int radiusLimit() { return 0; }
+    public int defaultRadius() { return radiusLimit(); }
+    public boolean damagesTerrain() { return false; }
+
+    public boolean activate(ServerPlayer player, int radius) {
+        return radius == 0 && activate(player);
+    }
+
     /**
      * Called on the server thread after validating the player's power, energy and cooldown.
      * Only a successful activation should spend energy or start a cooldown.

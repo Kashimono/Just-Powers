@@ -21,12 +21,14 @@ Use one target at a time. Wait out invulnerability between attacks. Reset betwee
 
 ## Combat and presentation
 
-- [ ] Repeat in Survival and Creative. Z deals 8 once per target, continues through enemies, and stops at blocks and 25 blocks.
+- [ ] In a disposable world, press Z in Survival and Creative. Dismantle should play at the caster and hit each enemy once for 8 up to 25 blocks. Check an enemy behind a thin wall before and after cutting it.
+- [ ] Aim Z at the middle of a solid wall at least 9 blocks wide, 9 high and 6 deep. Inspect the fast thin slash, impact particles and brief shake. Check one crumble sound per successful cut. Repeat on fresh surfaces until you see horizontal, vertical and both diagonal orientations. Measure seven surface positions with a five-block-deep center and two-block-deep tips.
+- [ ] Aim at floors and ceilings. Try a gap before a second wall, a protected target, a container and bedrock. Check that a denied center prevents the entire cut. Set `[arc]` → `terrainDamage = false` and verify that Z still damages enemies and plays the swipe without block removal or crumble audio.
 - [ ] X misses an empty crosshair for free. On an unarmored target, check 14 damage. Test knockback on an ordinary mob. Test the armor bonus and cap separately from normal armor mitigation.
 - [ ] C deals eight hits of 3 over 22 ticks. Check a mob behind the caster and one behind a wall. Check ordinary damage immunity afterward.
 - [ ] Turn during V's charge. Check the aim at release, 30 direct damage, burning, falloff, no second full hit and no terrain damage.
 - [ ] B strikes for 4 five times within 10 blocks. Walk out and verify its center stays fixed. Check that the ring, fragments and slashes end.
-- [ ] R displays its name, raises the cathedral for 2 seconds and attacks for 15 seconds. Check 90 total damage inside the radius with no armor or healing. Repeat with the caster dying, disconnecting or changing dimensions during windup and during the arena. Check that geometry and damage stop.
+- [ ] Test R using the [Malevolent Shrine checklist](MALEVOLENT_SHRINE.md). Use a disposable world because block destruction is permanent by default.
 - [ ] Kill a hostile mob below maximum energy and check a single 25-point reward. Repeat with a passive and allied mob for no reward. At less than 30% health, Z should deal 8.8 instead of 8.
 - [ ] Check camera feedback, poses, charge audio, impacts, the bell and ambient sound in first and third person. Try both player arm widths. Toggle reduced effects and set intensity and shake to zero. Verify no change to gameplay.
 

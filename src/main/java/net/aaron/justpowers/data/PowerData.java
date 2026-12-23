@@ -110,13 +110,13 @@ public final class PowerData {
         child(pool(), "cooldowns").putLong(skill.id().toString(), now + skill.cooldownTicks());
     }
 
-    public boolean activate(ServerPlayer player, ResourceLocation skillId) {
+    public boolean activate(ServerPlayer player, ResourceLocation skillId, int radius) {
         Power power = power();
-        if (power == null) return false;
+        if (power == null || !power.canCast(player)) return false;
         Skill skill = power.skills().findManual(skillId).orElse(null);
         long now = player.serverLevel().getGameTime();
         if (skill == null || remaining(skillId, now) > 0 || !canAfford(player, skill)) return false;
-        if (!skill.activate(player)) return false;
+        if (!skill.activate(player,radius)) return false;
         commit(skill, now);
         return true;
     }

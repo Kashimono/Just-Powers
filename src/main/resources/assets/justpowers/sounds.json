@@ -2,5 +2,13 @@
   "cathedral": {
     "subtitle": "subtitles.justpowers.cathedral",
     "sounds": ["justpowers:cathedral"]
+  },
+  "dismantle": {
+    "subtitle": "subtitles.justpowers.dismantle",
+    "sounds": [{"name":"justpowers:dismantle","preload":true,"attenuation_distance":32}]
+  },
+  "destroyed_block": {
+    "subtitle": "subtitles.justpowers.destroyed_block",
+    "sounds": [{"name":"justpowers:destroyed_block","preload":true,"attenuation_distance":48}]
   }
 }

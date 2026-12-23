@@ -7,7 +7,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.aaron.justpowers.JustPowers;
-import net.aaron.justpowers.client.model.Cathedral;
+import net.aaron.justpowers.client.model.MalevolentShrine;
+import net.aaron.justpowers.power.shrine.DomainTime;
 import net.aaron.justpowers.config.EffectConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -36,12 +37,17 @@ public final class ShrineRenderer {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || ShrineEffects.ACTIVE.isEmpty()
+        if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || (ShrineEffects.ACTIVE.isEmpty() && DomainClient.scenes().isEmpty())
                 || EffectConfig.INTENSITY.get()==0) return;
         new ShrineRenderer(event).draw(event.getPartialTick());
     }
 
     private void draw(float partial) {
+        for (var scene:DomainClient.scenes()) {
+            if (scene.structure.distanceToSqr(camera)<224*224)
+                MalevolentShrine.draw(pose,scene.structure.subtract(camera),scene.forward,
+                        scene.seconds(),scene.length(),scene.state.intensity());
+        }
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
@@ -56,6 +62,7 @@ public final class ShrineRenderer {
                     renderCue(cue,partial);
                 }
             }
+            for (var scene:DomainClient.scenes()) domain(scene);
             BufferUploader.drawWithShader(buffer.end());
         } finally {
             RenderSystem.depthMask(true);
@@ -73,7 +80,19 @@ public final class ShrineRenderer {
         fade = EffectConfig.INTENSITY.get().floatValue()*Math.max(0, Math.min(1,
                 (e.ticks()-t)/Math.min(16,e.ticks()*0.6F)));
         switch (cue.name) {
-            case "wave" -> slash(at.add(dir.scale(Math.min(1,t))),dir,1.65,0.17,0xff1f40);
+            case "arc", "dismantle_hit" -> {
+                if (cue.renderedFrames>=4) return;
+                int frame=cue.renderedFrames++;
+                Vec3 point=at;
+                double span=e.radius();
+                if (cue.name.equals("arc") && frame<2) {
+                    var owner=Minecraft.getInstance().level.getPlayerByUUID(e.owner());
+                    double progressToTarget=frame==0 ? 0.28 : 0.73;
+                    if (owner!=null) point=owner.getEyePosition(partial).subtract(camera).lerp(at,progressToTarget);
+                    span*=progressToTarget;
+                }
+                needle(point,dir,span,new DomainSlash(0,frame,4),0.01);
+            }
             case "edge" -> {
                 slash(at,dir,1.7,0.76,0xff3355);
                 slash(at,dir,1.7,-0.76,0xff3355);
@@ -85,6 +104,13 @@ public final class ShrineRenderer {
                 slash(point,dir,e.radius()*0.31,cue.angle,0xc71b42);
             }
             case "impact" -> slash(at,dir,0.4+progress*0.45,cue.angle,0xff7049);
+            case "domain_hit" -> {
+                int slot=cue.angle>1.57F ? 1 : 0;
+                if (cue.renderedFrames>=3+slot) return;
+                var strike=DomainSlash.sample(Float.floatToIntBits(cue.angle),slot,cue.renderedFrames++);
+                Vec3 axis=side(at.normalize()).scale(Math.cos(cue.angle)).add(UP.scale(Math.sin(cue.angle)));
+                needle(at,axis,0.8+strike.length(4)*0.35,strike);
+            }
             case "lance" -> {
                 var owner = Minecraft.getInstance().level.getPlayerByUUID(e.owner());
                 if (owner==null) return;
@@ -106,25 +132,19 @@ public final class ShrineRenderer {
                 for (int i=0;i<6;i++) slash(at,new Vec3(Math.sin(i),0,Math.cos(i)),
                         e.radius()*progress, i+t*0.1,0xff8b1c);
             }
-            case "field", "cathedral" -> arena(cue,at,dir,t);
+            case "field" -> arena(cue,at,dir,t);
         }
     }
 
     private void arena(ShrineEffects.Cue cue, Vec3 at, Vec3 dir, float t) {
-        boolean cathedral = cue.name.equals("cathedral");
         float radius = cue.effect.radius();
-        float opening = Math.min(1,t/(cathedral?40:9));
+        float opening = Math.min(1,t/9);
         double r = radius*(1-Math.pow(1-opening,3));
         Vec3 floor = at.add(0,0.06,0);
-        if (cathedral) {
-            Cathedral.draw(buffer,pose,at,dir,t,radius,fade*opening);
-            ring(floor,r,0.21,0xe21b3b,t*0.01,true);
-            ring(floor.add(0,1.1+0.16*Math.sin(t*0.08),0),r,0.1,0xf53b56,-t*0.012,false);
-        }
         ring(floor,r,0.18,0xe51035,t*0.015,false);
         ring(floor,r*0.92,0.07,0xff6547,-t*0.01,false);
         ring(floor,r*0.35,0.08,0xff3451,t*0.02,false);
-        int count = reduced ? 10 : cathedral ? 42 : 22;
+        int count = reduced ? 10 : 22;
         for (int i=0;i<count;i++) {
             double a = i*TAU/count + t*0.004;
             Vec3 radial = radial(a);
@@ -133,12 +153,82 @@ public final class ShrineRenderer {
             Vec3 inset = floor.add(radial.scale(r*0.85));
             Vec3 w = radial(a+Math.PI/2).scale(0.085);
             quad(inset.subtract(w),inset.add(w),base.add(w),base.subtract(w),0xff5b4c,175);
-            double h = (cathedral ? 1.7 : 0.55) + Math.sin(t*0.09+i)*0.32;
+            double h = 0.55 + Math.sin(t*0.09+i)*0.32;
             Vec3 shard = point.add(0,h,0);
             quad(shard.add(UP.scale(0.24)),shard.add(w),shard.subtract(UP.scale(0.18)),shard.subtract(w),0xa62b46,207);
             if ((cue.age+i*7)%24<4 && opening>=1)
-                slash(shard,radial,cathedral ? 3.2 : 1.45,i+t*0.04,0xff1237);
+                slash(shard,radial,1.45,i+t*0.04,0xff1237);
         }
+    }
+
+    private void domain(DomainClient.Scene scene) {
+        long age=scene.age(), length=scene.state.duration();
+        if (age>=length) return;
+        double t=age/1e9;
+        Vec3 base=scene.state.center().subtract(camera).add(0,0.08,0);
+        double radius=scene.state.radius();
+        fade=scene.state.intensity()*EffectConfig.INTENSITY.get().floatValue();
+        if (age<DomainTime.FIRST) {
+            // Pressure only. No cutting trajectories during the reveal.
+            float pressure=DomainTime.ramp(t,0,8);
+            for (int j=0;j<3;j++) {
+                double wave=(Math.min(t,9.5)*0.57+j/3D)%1;
+                ring(base.add(0,wave*0.36,0),wave*(1.4+pressure*4),0.056,0xb41129,0,false);
+            }
+            ring(base,Math.max(0.1,radius*DomainTime.ramp(t,7,10)),0.1,0xff2020,t*0.08,false);
+            return;
+        }
+        double since=t-10;
+        double finish=t-scene.length()+2;
+        double shock=finish>=0 ? finish : since;
+        if (shock<1.4) {
+            ring(base.add(0,0.8,0),radius*Math.sqrt(shock/1.4),0.4,0xffc2aa,0,true);
+            ring(base,radius*Math.sqrt(shock/1.4),0.85,0xffede3,0,false);
+        }
+        ring(base,radius,0.24,0xe51a2a,t*0.014,true);
+        ring(base,radius*0.99,0.16,0xff2020,t*0.014,false);
+        boolean heavy=DomainTime.heavy(age,length);
+        int count=(int)((reduced ? (heavy ? 74 : 32) : heavy ? 360 : 128)*fade);
+        if (count>0) scene.firstDraw(age);
+        long frame=scene.nextSlashFrame(age);
+        long seed=scene.state.session().getLeastSignificantBits();
+        // Retain a close layer of strokes at large radii without scaling the mesh by area.
+        Vec3 focus=new Vec3(8*Math.rint(-base.x/8),0,8*Math.rint(-base.z/8));
+        if (focus.lengthSqr()>radius*radius) focus=focus.normalize().scale(radius);
+        for (int i=0;i<count;i++) {
+            DomainSlash slash=DomainSlash.sample(seed,i,frame);
+            long bits=slash.bits();
+            boolean near=radius>32 && i%3==0;
+            double a=(bits&65535)*TAU/65536;
+            double r=(near ? 28 : radius)*Math.sqrt((bits>>>16&65535)/65536.0);
+            double h=(bits>>>32&255)/255D*Math.min(radius,near ? 7 : 16);
+            Vec3 offset=(near ? focus : Vec3.ZERO).add(r*Math.sin(a),h,r*Math.cos(a));
+            if (offset.lengthSqr()>radius*radius) continue;
+            Vec3 point=base.add(offset);
+            double tilt=(bits>>>40&255)*TAU/256;
+            double slope=((bits>>>61&3)-1.5)*0.45;
+            Vec3 axis=radial(tilt).add(0,slope,0).normalize();
+            double span=slash.length(near ? 18 : radius)/2;
+            needle(point,axis,span,slash);
+        }
+    }
+
+    private void needle(Vec3 point, Vec3 axis, double span, DomainSlash slash) {
+        needle(point,axis,span,slash,1.5);
+    }
+
+    private void needle(Vec3 point, Vec3 axis, double span, DomainSlash slash, double minDistanceSqr) {
+        // Face the narrow edge toward the camera so it stays legible at a distance.
+        Vec3 normal=axis.cross(point);
+        if (normal.lengthSqr()<minDistanceSqr) return;
+        Vec3 tail=point.add(axis.scale(span*slash.tail()));
+        Vec3 tip=point.add(axis.scale(span*slash.tip()));
+        Vec3 mid=tail.lerp(tip,0.5);
+        double halfWidth=Math.max(0.008,Math.min(0.085,mid.length()*0.0013));
+        Vec3 width=normal.normalize().scale(halfWidth);
+        Vec3 seam=mid.add(width.scale(0.42));
+        quad(tail,mid.subtract(width),tip,seam,slash.color(),slash.opacity());
+        quad(mid.add(width),tip,seam,tail,slash.edge(),slash.opacity());
     }
 
     private static Vec3 radial(double angle) {

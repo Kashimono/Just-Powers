@@ -4,11 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.aaron.justpowers.JustPowers;
-import net.aaron.justpowers.client.ClientState;
 import net.aaron.justpowers.config.EffectConfig;
 import net.aaron.justpowers.network.Effect;
-import net.aaron.justpowers.power.shrine.ShrinePower;
-import net.aaron.justpowers.sound.PowerSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -43,6 +40,7 @@ public final class ShrineEffects {
         public final String name;
         public final int motionTicks;
         public int age;
+        int renderedFrames;
         final float angle = RNG.nextFloat()*3.14F;
 
         Cue(Effect effect, String name) {
@@ -51,7 +49,6 @@ public final class ShrineEffects {
             motionTicks = switch (name) {
                 case "arc", "edge", "lance", "release", "barrage" -> effect.ticks();
                 case "field" -> 12;
-                case "cathedral" -> 40;
                 default -> 0;
             };
         }
@@ -69,7 +66,6 @@ public final class ShrineEffects {
         if (effect.ticks()==0) {
             ACTIVE.removeIf(c -> c.effect.owner().equals(effect.owner()));
             if (MC.player!=null && MC.player.getUUID().equals(effect.owner())) {
-                ClientState.showDuration(null,0);
                 shake = 0;
             }
             return;
@@ -85,7 +81,8 @@ public final class ShrineEffects {
         ACTIVE.add(cue);
         Vec3 at = effect.origin();
         switch (name) {
-            case "arc", "edge", "barrage" -> play(at,SoundEvents.PLAYER_ATTACK_SWEEP,0.95F,0.85F);
+            case "edge", "barrage" -> play(at,SoundEvents.PLAYER_ATTACK_SWEEP,0.95F,0.85F);
+            case "dismantle_impact", "dismantle_hit" -> shake(at,0.72F);
             case "impact" -> {
                 if (impacts++ < 3) play(at,SoundEvents.TRIDENT_HIT,0.3F,1.45F);
             }
@@ -100,16 +97,6 @@ public final class ShrineEffects {
             case "field" -> {
                 play(at,SoundEvents.TRIDENT_THROW,1F,0.52F);
                 shake(at,0.7F);
-            }
-            case "cathedral" -> {
-                play(at,PowerSounds.CATHEDRAL.get(),2F,1);
-                play(at,SoundEvents.WARDEN_SONIC_CHARGE,0.7F,0.72F);
-                shake(at,1.1F);
-                if (effect.owner().equals(MC.player.getUUID()) && ClientState.equipped instanceof ShrinePower) {
-                    MC.gui.setTimes(5,24,10);
-                    MC.gui.setTitle(ClientState.equipped.skills().ultimate().displayName().copy().withStyle(
-                            style -> style.withColor(0xff6b6e)));
-                }
             }
         }
     }
@@ -140,22 +127,7 @@ public final class ShrineEffects {
 
     private static void clear() {
         ACTIVE.clear();
-        ClientState.showDuration(null,0);
         shake = 0;
-    }
-
-    @SubscribeEvent
-    public static void distortion(ViewportEvent.ComputeFov event) {
-        if (!event.usedConfiguredFov() || MC.player==null || EffectConfig.REDUCED.get() || ACTIVE.isEmpty()) return;
-        for (Cue c : ACTIVE) {
-            if (c.name.equals("cathedral") && MC.player.position().distanceTo(c.effect.origin())<c.effect.radius()) {
-                double age = c.age + event.getPartialTick();
-                double envelope = Math.min(1, Math.min(age/30,(c.effect.ticks()-age)/20));
-                double pulse = Math.sin(age*0.14) * envelope * EffectConfig.INTENSITY.get() * EffectConfig.SHAKE.get();
-                event.setFOV(event.getFOV()*(1+0.025*pulse));
-                break;
-            }
-        }
     }
 
     @SubscribeEvent
@@ -165,15 +137,6 @@ public final class ShrineEffects {
         particles = 0;
         impacts = 0;
         for (Cue c : ACTIVE) {
-            if (c.name.equals("cathedral")) {
-                if (c.age==40) {
-                    if (MC.player.getUUID().equals(c.effect.owner()) && ClientState.equipped instanceof ShrinePower)
-                        ClientState.showDuration(ClientState.equipped.skills().ultimate().displayName(),c.effect.ticks()-40);
-                    play(c.effect.origin(),SoundEvents.WARDEN_SONIC_BOOM,1.4F,0.64F);
-                    shake(c.effect.origin(),1.8F);
-                } else if (c.age>=40 && c.age%70==0 && c.age<300)
-                    play(c.effect.origin(),SoundEvents.BEACON_AMBIENT,1.7F,0.6F);
-            }
             emit(c);
             c.age++;
         }
@@ -185,18 +148,25 @@ public final class ShrineEffects {
         Vec3 center = e.origin();
         if (center.distanceToSqr(MC.player.position())>72*72) return;
         switch (c.name) {
-            case "wave", "bolt" -> {
+            case "bolt" -> {
                 if (c.age!=0) return;
                 for (int i=0;i<7;i++)
-                    particle(c.name.equals("bolt") ? ParticleTypes.FLAME : CRIMSON,center.add(e.direction().scale(i/7D)),0.02);
+                    particle(ParticleTypes.FLAME,center.add(e.direction().scale(i/7D)),0.02);
             }
-            case "impact", "blast" -> {
+            case "dismantle_impact", "dismantle_hit" -> {
+                if (c.age!=0) return;
+                for (int i=-6;i<=6;i++) {
+                    Vec3 point=center.add(e.direction().scale(i*e.radius()/6));
+                    particle(i%3==0 ? ParticleTypes.CRIT : CRIMSON,point,0.075);
+                }
+            }
+            case "impact", "domain_hit", "blast" -> {
                 if (c.age!=0) return;
                 boolean fire = c.name.equals("blast");
                 for (int i=0;i<(fire?46:9);i++)
                     particle(fire ? ParticleTypes.FLAME : i%2==0 ? ParticleTypes.CRIT : CRIMSON,center,fire?0.55:0.25);
             }
-            case "lance", "cathedral", "field" -> {
+            case "lance", "field" -> {
                 boolean charge = c.age<c.motionTicks;
                 var owner = MC.level.getPlayerByUUID(e.owner());
                 if (charge && owner!=null) {
@@ -212,7 +182,7 @@ public final class ShrineEffects {
                     double a = RNG.nextDouble()*Math.PI*2;
                     double r = RNG.nextDouble()*e.radius();
                     Vec3 point = center.add(r*Math.cos(a),0.18+RNG.nextDouble()*1.1,r*Math.sin(a));
-                    particle(i%2==0 ? CRIMSON : c.name.equals("field") ? ParticleTypes.ASH : ParticleTypes.SQUID_INK,point,0.06);
+                    particle(i%2==0 ? CRIMSON : ParticleTypes.ASH,point,0.06);
                 }
             }
         }

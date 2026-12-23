@@ -12,4 +12,11 @@ public final class PowerSounds {
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, JustPowers.ID);
     public static final RegistryObject<SoundEvent> CATHEDRAL = EVENTS.register("cathedral",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(JustPowers.ID,"cathedral")));
+    public static final RegistryObject<SoundEvent> DISMANTLE = positional("dismantle",32);
+    public static final RegistryObject<SoundEvent> DESTROYED_BLOCK = positional("destroyed_block",48);
+
+    private static RegistryObject<SoundEvent> positional(String name, float range) {
+        return EVENTS.register(name,() -> SoundEvent.createFixedRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(JustPowers.ID,name),range));
+    }
 }

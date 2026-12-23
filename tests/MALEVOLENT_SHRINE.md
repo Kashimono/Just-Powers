@@ -1,0 +1,35 @@
+# Malevolent Shrine playtest
+
+**Use a disposable world.** The default cast can permanently destroy buildings and terrain. Start in Creative with commands enabled, in an open area away from spawn protection. Place expendable wood, glass and stone walls inside and outside a marked radius. For a camera-only trial, disable `[domain]` → `terrainDamage` in the world's `serverconfig/justpowers-server.toml`. Re-enable it for the destruction checks.
+
+Use matching builds on both sides. Keep Master Volume above zero and try the first cast with vanilla Music muted. In `config/justpowers-client.toml`, start with `domainMusicVolume = 0.8`, `domainTimingDebug = true` and `audioOffsetMillis = 0`. Note your perspective, FOV, FPS, server tick time and latency. Equip Shrine with **M**. Cancel **R** once to check that it costs nothing. For repeat casts after cleanup, use `/justpowers energy @s 1000` and `/justpowers resetcooldowns @s`.
+
+For a stationary target, stand level and run the following commands. The second command reads its health. Keep other damage sources away. A second client can watch the target and the caster at the same time.
+
+```mcfunction
+/summon minecraft:husk ^ ^ ^6 {Tags:["domain_test"],NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Health:500f,Attributes:[{Name:"minecraft:generic.max_health",Base:500.0d},{Name:"minecraft:generic.armor",Base:0.0d},{Name:"minecraft:generic.knockback_resistance",Base:1.0d}]}
+/data get entity @e[tag=domain_test,sort=nearest,limit=1] Health
+```
+
+## Level 1 acceptance checks
+
+- [ ] **1. Music start.** Press R. Check the initial 30-block selection and the 150-block maximum in a default or upgraded world. Choose a radius of at least 10 blocks and confirm **Expand domain**. Listen for the original introduction starting promptly after server acceptance, with no repeat or overlap. Compare against the beginning of `1224.MP3`.
+- [ ] **2. Cinematic camera.** Check the front view and push-in at 0–2 s, orbit and casting pose at 2–5 s, pullback at 5–8 s, then the two-line title at 8–9.5 s. Check the quiet half-second before impact. A nearby observer should see the pose and retain their own viewpoint. Repeated presses of R must not start another cast.
+- [ ] **3. Model accuracy.** Compare the reveal with `Screenshot 2026-12-24 040552.png`. Inspect the roof silhouette and horns, dark rafters, orange-lit pillars, mouth depth, teeth, dead trees and broken base. Walk around it after the reveal. Check the back and sides, pulse and smoke. Confirm it stays behind the original position and faces the original casting direction.
+- [ ] **4. Atmosphere.** Look for a dark crimson sky, moving clouds, fog, ash, embers and visible combat silhouettes. Cross the boundary in both directions. Try day, night and your usual shaders. Look for abrupt changes, an opaque tint or unreadable terrain.
+- [ ] **5. First slash at 00:10.000.** Record the first visible cuts and the debug values for first slash, audio at slash and server hit. Through 00:09.999 the domain should leave blocks and health unchanged. The first server pulse must be at or after 10,000 ms. Step through a recording at the render frame rate. Check for thin black and red cuts of different lengths lasting three or four frames at 60 FPS.
+- [ ] **6. Music and destruction sync.** Compare the climax, cutting wave, pressure ring, impact sound, shake, health loss and block removal. Listen for the quieter slash layer starting at ten seconds. Check that it stays under the music and stops with it, including on interruption. Listen for grouped crumble sounds only when blocks break. Target an absolute audio-at-slash difference of **50 ms or less**. Check a recording with audio too. The overlay estimates playback from the audio device and records the render submission. It cannot measure speaker or display delay. The server field records the first scheduled attack even if there are no targets.
+- [ ] **7. Return to gameplay.** Check that camera return starts at 9.5 s and the original perspective, controls and HUD return at 10 s. Walk, aim and use Z. Repeat from first person and both third-person modes. With `cinematicCamera = false` the ten-second delay must remain. Try zero shake and flash separately.
+- [ ] **8. Destruction intensity.** Watch the outward sweep across test walls, looking for material fragments, red dust and ash. Stand at Y=64 and confirm the Y=63 floor and blocks below it survive even after moving away. Repeat from a half slab and check the slab survives. Compare walls at 149 and 151 blocks with a 150-block radius and both chunks loaded. Check that protected blocks, chests and bedrock are skipped by direct cuts. Repeat with terrain damage disabled and check that enemies still take damage.
+- [ ] **9. Continuous 50-second attack.** Watch the countdown from 50 to 1. Check variation between bursts and continued hits. At default settings an unarmored, stationary enemy with no other damage or healing should lose 300 health over 50 regular hits at normal server speed. Check the surge at 55 s and the final shockwave at 58 s. Join mid-cast on a second client and check that it picks up the current stage.
+- [ ] **10. Music cutoff at 01:00.000.** Listen for a smooth fade from 58 to 60 s and no loop or tail from the song. Compare the end of a recording with its start. Confirm the countdown stops, background volume returns and no further domain hits or cuts occur.
+- [ ] **11. Disappearance.** Inspect the final two seconds for dissolution. Check that the structure, rings and slash trails are gone at 60 s. Harmless residual particles can settle.
+- [ ] **12. Lighting recovery.** Compare sky, fog, terrain brightness and visibility with the starting conditions. Check the weather and normal passage of world time. Repeat near the boundary and immediately after another cast ends.
+- [ ] **13. Performance.** Record FPS and server tick time before the cast, at the reveal, during impact, at 55–60 s and after cleanup. Compare small and maximum radii, reduced effects, and overlapping players' domains. Watch for accumulating slowdown, duplicate soundtracks, server warnings or missed ticks.
+- [ ] **14. Interruptions.** In separate runs, interrupt during buildup and after impact by death, logout, dimension change and `/justpowers remove @s`. Check both clients for restored camera, FOV, controls, audio, HUD and atmosphere. Confirm cuts and damage stop. Reconnect or respawn and cast again to check for stale effects.
+
+## Comparing runs
+
+Record the radius, camera mode, FPS, server tick time, ping, offset, first slash, music at slash, server hit and any visible or audible discrepancy. A negative audio difference means the reported song position was behind 10 s. Try a small positive `audioOffsetMillis` to advance it. Use a negative adjustment if the music is ahead. Change one setting between runs. Disable `domainTimingDebug` afterward.
+
+Levels 2 and 3 are unavailable in gameplay. The full song is 02:17.691429. Level 3 reserves 02:07.691429 of active time after the buildup and preserves the musical ending.

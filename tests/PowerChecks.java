@@ -47,6 +47,11 @@ public final class PowerChecks {
         first.setEnergy(2001);
         check(first.energy()==1000,"maximum");
         var arc = skills.manual(0);
+        check(arc.damagesTerrain() && arc.id().equals(ResourceLocation.parse("justpowers:shrine/arc")),
+                "Dismantle retains the original first skill ID");
+        ShrineConfig.ARC_BREAK.set(false);
+        check(!arc.damagesTerrain() && skills.ultimate().damagesTerrain(),"independent terrain toggles");
+        ShrineConfig.ARC_BREAK.set(true);
         first.commit(arc,100);
         check(first.energy()==950 && first.remaining(arc.id(),100)==40,"successful cast");
         check(first.remaining(skills.ultimate().id(),100)==0,"independent timers");
@@ -80,6 +85,19 @@ public final class PowerChecks {
         try (var reader = new InputStreamReader(PowerChecks.class.getResourceAsStream(
                 "/assets/justpowers/lang/en_us.json"), StandardCharsets.UTF_8)) {
             var lang = JsonParser.parseReader(reader).getAsJsonObject();
+            try (var types=new InputStreamReader(PowerChecks.class.getResourceAsStream(
+                    "/data/minecraft/tags/damage_type/bypasses_cooldown.json"),StandardCharsets.UTF_8);
+                 var domain=new InputStreamReader(PowerChecks.class.getResourceAsStream(
+                         "/data/justpowers/damage_type/malevolent_shrine.json"),StandardCharsets.UTF_8)) {
+                var tag=JsonParser.parseReader(types).getAsJsonObject();
+                var entries=tag.getAsJsonArray("values").asList().stream().map(v->v.getAsString()).toList();
+                check(!tag.get("replace").getAsBoolean() && entries.contains("justpowers:malevolent_shrine")
+                        && entries.contains("justpowers:barrage") && !entries.contains("minecraft:player_attack"),
+                        "rapid hits use dedicated damage types");
+                var damage=JsonParser.parseReader(domain).getAsJsonObject();
+                check(lang.has("death.attack."+damage.get("message_id").getAsString())
+                        && "never".equals(damage.get("scaling").getAsString()),"domain damage metadata");
+            }
             icon(shrine.icon());
             localized(lang,shrine.displayName(),shrine.description(),shrine.energyName());
             int[] costs = {50,100,175,250,300,800};
@@ -96,6 +114,8 @@ public final class PowerChecks {
                 localized(lang,skill.displayName(),skill.description());
             }
         }
+        DismantleChecks.run();
+        DomainChecks.run();
         System.out.println("Just Powers passed " + assertions + " checks");
     }
 
@@ -110,7 +130,7 @@ public final class PowerChecks {
         check(PowerChecks.class.getResource("/assets/"+id.getNamespace()+"/"+id.getPath())!=null,id.toString());
     }
 
-    private static void check(boolean ok, String label) {
+    static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
         assertions++;
     }

@@ -45,12 +45,7 @@ public final class PowerHud {
         int below = Math.max(gui.leftHeight, gui.rightHeight);
         int x = width/2-91, y = height-below-18;
         boolean wings = width >= 378;
-        var timer = ClientState.timer();
         int extra = wings ? 20 : 50;
-        if (timer!=null) {
-            g.drawCenteredString(mc.font,timer,width/2,y-(wings ? 12 : 42),0xffffa398);
-            extra += 12;
-        }
         gui.leftHeight = gui.rightHeight = below+extra;
         reserved = Math.max(0,below+extra-38);
         long now = Util.getMillis();
