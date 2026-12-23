@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="justpowers"
+version="${file.jarVersion}"
+displayName="Just Powers"
+authors="Aaron"
+description="Development environment for Just Powers."
+
+[[dependencies.justpowers]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.16,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.justpowers]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.justpowers]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8.2,5)"
+ordering="AFTER"
+side="BOTH"

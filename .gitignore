@@ -1,0 +1,15 @@
+.gradle/
+build/
+run/
+run-data/
+bin/
+out/
+.idea/
+.classpath
+.project
+.settings/
+.vscode/launch.json
+.vscode/settings.json
+*.log
+*.tmp
+*.bbmodel.bak
